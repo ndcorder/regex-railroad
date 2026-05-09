@@ -35,6 +35,7 @@ class SimEngine {
 	run(): SimulationResult {
 		for (let startPos = 0; startPos <= this.input.length; startPos++) {
 			this.captures = new Map();
+			this.initCaptures(this.ast);
 			const endPos = this.tryMatchSeq(this.ast, 0, startPos);
 			if (endPos !== null) {
 				const groups = new Map<number | string, { start: number; end: number; value: string }>();
@@ -83,6 +84,27 @@ class SimEngine {
 		});
 	}
 
+	private initCaptures(nodes: ASTNode[]): void {
+		for (const node of nodes) {
+			if (node.type === 'group') {
+				if (node.kind === 'capturing' || node.kind === 'named') {
+					const key = node.kind === 'named' && node.name ? node.name : node.number!;
+					this.captures.set(key, null);
+					if (node.kind === 'named' && node.name && node.number) {
+						this.captures.set(node.number, null);
+					}
+				}
+				this.initCaptures(node.children);
+			} else if (node.type === 'alternation') {
+				for (const alt of node.alternatives) this.initCaptures(alt);
+			} else if (node.type === 'quantifier') {
+				this.initCaptures([node.child]);
+			} else if (node.type === 'lookaround') {
+				this.initCaptures(node.children);
+			}
+		}
+	}
+
 	/**
 	 * Try to match nodes[nodeIdx..] starting at string position pos.
 	 * Returns the end position if successful, null if not.
@@ -107,6 +129,14 @@ class SimEngine {
 		// For alternation, try each alternative then continue with rest
 		if (node.type === 'alternation') {
 			return this.matchAlternation(node, pos, rest, restIdx);
+		}
+
+		// For groups, use continuation-based matching so alternation inside
+		// the group can backtrack when the rest of the pattern fails
+		if (node.type === 'group') {
+			return this.matchGroupWithContinuation(node, pos, (endPos) => {
+				return this.tryMatchSeq(rest, restIdx, endPos);
+			});
 		}
 
 		// For other nodes, match the node then continue with rest
@@ -229,7 +259,7 @@ class SimEngine {
 					break;
 				}
 			} else if (member.type === 'range') {
-				if (ch >= member.from && ch <= member.to) {
+				if (this.charInRange(ch, member.from, member.to)) {
 					inClass = true;
 					break;
 				}
@@ -253,6 +283,16 @@ class SimEngine {
 	private charEquals(a: string, b: string): boolean {
 		if (this.flags.ignoreCase) return a.toLowerCase() === b.toLowerCase();
 		return a === b;
+	}
+
+	private charInRange(ch: string, from: string, to: string): boolean {
+		if (this.flags.ignoreCase) {
+			const lc = ch.toLowerCase();
+			const uc = ch.toUpperCase();
+			return (lc >= from.toLowerCase() && lc <= to.toLowerCase()) ||
+				(uc >= from.toUpperCase() && uc <= to.toUpperCase());
+		}
+		return ch >= from && ch <= to;
 	}
 
 	private matchAnchor(node: ASTNode & { type: 'anchor' }, pos: number): number | null {
@@ -400,10 +440,14 @@ class SimEngine {
 		if (this.truncated) return null;
 
 		if (child.type === 'group') {
-			// For groups, match the group's children with continuation being
-			// "save capture, then recurse quantifier"
 			return this.matchGroupWithContinuation(child, pos, (endPos) => {
-				if (endPos === pos) return null; // Prevent zero-width infinite loop
+				if (endPos === pos) {
+					// Zero-width match: count it but stop recurring to prevent infinite loop
+					if (count + 1 >= quantNode.min) {
+						return this.tryMatchSeq(rest, restIdx, pos);
+					}
+					return null;
+				}
 				return this.matchQuantifierGreedyRec(quantNode, endPos, count + 1, rest, restIdx);
 			});
 		}
@@ -505,6 +549,12 @@ class SimEngine {
 			return null;
 		}
 
+		if (node.type === 'group') {
+			return this.matchGroupWithContinuation(node, pos, (endPos) => {
+				return this.matchSeqWithContinuation(nodes, nodeIdx + 1, endPos, continuation);
+			});
+		}
+
 		const result = this.matchSingleNode(node, pos);
 		if (result === null) return null;
 		return this.matchSeqWithContinuation(nodes, nodeIdx + 1, result, continuation);
@@ -523,29 +573,38 @@ class SimEngine {
 
 		if (count < maxIter) {
 			const savedCaptures = new Map(this.captures);
-			const childResult = this.matchSingleNode(node.child, pos);
-			if (childResult !== null && childResult !== pos) {
-				const result = this.matchQuantifierGreedyWithCont(
-					node,
-					childResult,
-					count + 1,
-					seqNodes,
-					seqIdx,
-					outerCont
-				);
+
+			if (node.child.type === 'group') {
+				const result = this.matchGroupWithContinuation(node.child, pos, (endPos) => {
+					if (endPos === pos) {
+						if (count + 1 >= node.min) {
+							return this.matchSeqWithContinuation(seqNodes, seqIdx, pos, outerCont);
+						}
+						return null;
+					}
+					return this.matchQuantifierGreedyWithCont(
+						node, endPos, count + 1, seqNodes, seqIdx, outerCont
+					);
+				});
 				if (result !== null) return result;
 				this.captures = savedCaptures;
-				if (count + 1 >= node.min) {
-					this.addStep(
-						node,
-						pos,
-						pos,
-						'backtrack',
-						`Backtracking quantifier from ${count + 1} to ${count} matches`
-					);
-				}
 			} else {
-				this.captures = savedCaptures;
+				const childResult = this.matchSingleNode(node.child, pos);
+				if (childResult !== null && childResult !== pos) {
+					const result = this.matchQuantifierGreedyWithCont(
+						node, childResult, count + 1, seqNodes, seqIdx, outerCont
+					);
+					if (result !== null) return result;
+					this.captures = savedCaptures;
+					if (count + 1 >= node.min) {
+						this.addStep(
+							node, pos, pos, 'backtrack',
+							`Backtracking quantifier from ${count + 1} to ${count} matches`
+						);
+					}
+				} else {
+					this.captures = savedCaptures;
+				}
 			}
 		}
 
@@ -573,15 +632,18 @@ class SimEngine {
 		}
 
 		if (count < maxIter) {
+			if (node.child.type === 'group') {
+				return this.matchGroupWithContinuation(node.child, pos, (endPos) => {
+					if (endPos === pos) return null;
+					return this.matchQuantifierLazyWithCont(
+						node, endPos, count + 1, seqNodes, seqIdx, outerCont
+					);
+				});
+			}
 			const childResult = this.matchSingleNode(node.child, pos);
 			if (childResult !== null && childResult !== pos) {
 				return this.matchQuantifierLazyWithCont(
-					node,
-					childResult,
-					count + 1,
-					seqNodes,
-					seqIdx,
-					outerCont
+					node, childResult, count + 1, seqNodes, seqIdx, outerCont
 				);
 			}
 		}
@@ -595,31 +657,34 @@ class SimEngine {
 		rest: ASTNode[],
 		restIdx: number
 	): number | null {
-		let currentPos = pos;
-		let count = 0;
+		return this.matchQuantifierLazyRec(node, pos, 0, rest, restIdx);
+	}
 
-		// Match minimum required
-		while (count < node.min) {
-			if (this.truncated) return null;
-			const result = this.matchSingleNode(node.child, currentPos);
-			if (result === null) return null;
-			count++;
-			currentPos = result;
+	private matchQuantifierLazyRec(
+		node: ASTNode & { type: 'quantifier' },
+		pos: number,
+		count: number,
+		rest: ASTNode[],
+		restIdx: number
+	): number | null {
+		if (this.truncated) return null;
+		const maxIter = node.max !== null ? node.max : 1000;
+
+		if (count >= node.min) {
+			const restResult = this.tryMatchSeq(rest, restIdx, pos);
+			if (restResult !== null) return restResult;
 		}
 
-		// Try from minimum upward (lazy: prefer fewer matches)
-		const maxIter = node.max !== null ? node.max : 1000;
-		while (count <= maxIter) {
-			if (this.truncated) return null;
-			// Try the rest with current count
-			const restResult = this.tryMatchSeq(rest, restIdx, currentPos);
-			if (restResult !== null) return restResult;
-
-			// Try one more match
-			const result = this.matchSingleNode(node.child, currentPos);
-			if (result === null || result === currentPos) break;
-			count++;
-			currentPos = result;
+		if (count < maxIter) {
+			if (node.child.type === 'group') {
+				return this.matchGroupWithContinuation(node.child, pos, (endPos) => {
+					if (endPos === pos) return null;
+					return this.matchQuantifierLazyRec(node, endPos, count + 1, rest, restIdx);
+				});
+			}
+			const result = this.matchSingleNode(node.child, pos);
+			if (result === null || result === pos) return null;
+			return this.matchQuantifierLazyRec(node, result, count + 1, rest, restIdx);
 		}
 
 		return null;
@@ -665,13 +730,20 @@ class SimEngine {
 		pos: number
 	): number | null {
 		const capture = this.captures.get(node.ref);
-		if (!capture) {
+		if (!this.captures.has(node.ref)) {
 			this.addStep(node, pos, pos, 'fail', `Backreference \\${node.ref} has no captured value`);
 			return null;
 		}
+		if (capture === null) {
+			this.addStep(node, pos, pos, 'match', `Backreference \\${node.ref} — group not participated, matches empty`);
+			return pos;
+		}
 		const expected = capture.value;
 		const actual = this.input.slice(pos, pos + expected.length);
-		if (actual === expected) {
+		const matches = this.flags.ignoreCase
+			? actual.toLowerCase() === expected.toLowerCase()
+			: actual === expected;
+		if (matches) {
 			this.addStep(
 				node,
 				pos,

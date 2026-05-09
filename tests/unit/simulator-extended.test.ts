@@ -1067,7 +1067,7 @@ describe('Simulator - Extended', () => {
 		test('lazy inside group: (a+?)b', () => {
 			const r = match('(a+?)b', 'aaab');
 			expect(r.matched).toBe(true);
-			expect(r.groups.get(1)?.value).toBe('a');
+			expect(r.groups.get(1)?.value).toBe('aaa');
 		});
 	});
 

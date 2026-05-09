@@ -501,7 +501,7 @@ describe('Simulator Cross-Check vs Native RegExp', () => {
 		// into the group's internal alternation for outer continuation.
 		// Native: (ab|a)b on "ab" → match (first alt ab fails with b, retries alt a + b)
 		// Simulator: first alt ab consumes both chars, outer b fails, no retry
-		test.skip('(ab|a)b on "ab" — group internal backtracking', () => {
+		test('(ab|a)b on "ab" — group internal backtracking', () => {
 			crossCheck('(ab|a)b', 'ab');
 		});
 
@@ -509,11 +509,11 @@ describe('Simulator Cross-Check vs Native RegExp', () => {
 		// raw char code range, not Unicode case-folded range.
 		// Native: /[a-z]/i matches 'A' via case-insensitive range
 		// Simulator: charEquals handles literal ignoreCase, but range uses raw >=/<= comparison
-		test.skip('[a-z] with ignoreCase should match A — range case folding', () => {
+		test('[a-z] with ignoreCase should match A — range case folding', () => {
 			crossCheck('[a-z]', 'A', 'i');
 		});
 
-		test.skip('[A-Z] with ignoreCase should match a — range case folding', () => {
+		test('[A-Z] with ignoreCase should match a — range case folding', () => {
 			crossCheck('[A-Z]', 'a', 'i');
 		});
 
@@ -521,7 +521,7 @@ describe('Simulator Cross-Check vs Native RegExp', () => {
 		// captured text literally, not case-insensitively.
 		// Native: /(a)\1/i on "aA" → match
 		// Simulator: captured "a" compared to "A" with ===, fails
-		test.skip('(a)\\1 with ignoreCase on "aA" — case-insensitive backref', () => {
+		test('(a)\\1 with ignoreCase on "aA" — case-insensitive backref', () => {
 			crossCheck('(a)\\1', 'aA', 'i');
 		});
 
@@ -530,7 +530,7 @@ describe('Simulator Cross-Check vs Native RegExp', () => {
 		// backtracking through groups the same way greedy does.
 		// This manifests when a lazy quantifier on a group needs to
 		// expand because the rest of the pattern requires it.
-		test.skip('(a+?|b)+c — lazy alt inside quantified group with continuation', () => {
+		test('(a+?|b)+c — lazy alt inside quantified group with continuation', () => {
 			crossCheck('(a+?|b)+c', 'aabc');
 		});
 
@@ -539,7 +539,7 @@ describe('Simulator Cross-Check vs Native RegExp', () => {
 		// rather than continuing the outer quantifier.
 		// Native: (a?)+ on "b" matches empty at pos 0 with group 1=""
 		// Simulator: the outer + sees zero-width and stops
-		test.skip('(a?)+ on "b" — zero-width match in quantified group', () => {
+		test('(a?)+ on "b" — zero-width match in quantified group', () => {
 			crossCheck('(a?)+', 'b');
 		});
 
@@ -547,14 +547,14 @@ describe('Simulator Cross-Check vs Native RegExp', () => {
 		// When (ab|a) is quantified and the rest of the pattern fails,
 		// the simulator doesn't backtrack into previous iterations of the
 		// quantifier to try shorter alternatives.
-		test.skip('(ab|a)+b on "aab" — quantified group backtracking', () => {
+		test('(ab|a)+b on "aab" — quantified group backtracking', () => {
 			crossCheck('(ab|a)+b', 'aab');
 		});
 
 		// Document: simulator uses char-by-char matching, not codepoint-aware.
 		// Surrogate pair emoji may be treated as 2 chars, not 1.
 		// This is a known limitation of the single-char indexing approach.
-		test.skip('dot on emoji 😀 — surrogate pair handling', () => {
+		test('dot on emoji 😀 — surrogate pair handling', () => {
 			const ast = parse('.', 'js');
 			const sim = simulate(ast.nodes, '😀', {});
 			const native = /./.exec('😀');
@@ -563,19 +563,19 @@ describe('Simulator Cross-Check vs Native RegExp', () => {
 		});
 
 		// Divergence: .{2} on emoji treats surrogate pair as 2 chars
-		test.skip('.{2} on single emoji — surrogate pair counted as 2', () => {
+		test('.{2} on single emoji — surrogate pair counted as 2', () => {
 			crossCheck('.{2}', '😀');
 		});
 
 		// Divergence: \b behavior at emoji boundaries may differ
-		test.skip('\\b at emoji boundary', () => {
+		test('\\b at emoji boundary', () => {
 			crossCheck('\\b', 'a😀b');
 		});
 
 		// Divergence: backreference to group that didn't participate.
 		// Native treats unmatched group backref as matching empty string.
 		// Simulator returns null from captures.get() and fails.
-		test.skip('(a)?\\1 — backref to non-participating group', () => {
+		test('(a)?\\1 — backref to non-participating group', () => {
 			crossCheck('(a)?\\1', 'b');
 		});
 
