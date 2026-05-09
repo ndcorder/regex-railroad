@@ -10,7 +10,7 @@ const config = {
 			precompress: true
 		}),
 		paths: {
-			base: ''
+			base: process.env.BASE_PATH || ''
 		}
 	}
 };

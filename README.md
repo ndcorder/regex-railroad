@@ -2,9 +2,11 @@
 
 **See your regex. Debug your regex. Understand your regex.**
 
-[![Build Status](https://img.shields.io/github/actions/workflow/status/your-org/regex-railroad/ci.yml?branch=main)](https://github.com/your-org/regex-railroad/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/ndcorder/regex-railroad/ci.yml?branch=main)](https://github.com/ndcorder/regex-railroad/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-4%2C896%20passing-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-4%2C907%20passing-brightgreen)](#testing)
+
+**[Live Demo →](https://ndcorder.github.io/regex-railroad/)**
 
 Regex Railroad turns regular expressions into interactive railroad diagrams, plain English explanations, and a step-through NFA debugger — all in the browser, with zero server dependencies. Supports JavaScript, Python, and PCRE flavors.
 
@@ -25,7 +27,7 @@ Regex Railroad turns regular expressions into interactive railroad diagrams, pla
 ## Quick Start
 
 ```bash
-git clone https://github.com/your-org/regex-railroad.git
+git clone https://github.com/ndcorder/regex-railroad.git
 cd regex-railroad
 pnpm install
 pnpm dev
