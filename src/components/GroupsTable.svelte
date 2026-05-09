@@ -5,7 +5,7 @@
 
 {#if appState.simulation?.matched && appState.simulation.groups.size > 0}
 	<div
-		class="rounded border p-3"
+		class="panel rounded-lg border p-3 shadow-sm"
 		style="border-color: var(--color-border); background: var(--color-surface);"
 	>
 		<h3 class="mb-2 text-sm font-semibold" style="color: var(--color-text);">Groups</h3>

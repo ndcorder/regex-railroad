@@ -40,7 +40,7 @@
 </script>
 
 <div
-	class="relative min-h-[200px] flex-1 overflow-hidden rounded border"
+	class="panel relative min-h-[200px] flex-1 overflow-hidden rounded-lg border shadow-sm"
 	style="border-color: var(--color-border); background: var(--color-surface);"
 	role="img"
 	aria-label="Railroad diagram"
@@ -60,10 +60,19 @@
 		</div>
 	{:else}
 		<div
-			class="flex h-full items-center justify-center text-sm"
-			style="color: var(--color-text-muted);"
+			class="flex h-full flex-col items-center justify-center gap-3 py-12 text-center"
 		>
-			Enter a regex pattern to see its railroad diagram
+			<svg class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="var(--color-text-muted)" stroke-width="1" opacity="0.4">
+				<path d="M4 12h2m12 0h2M6 12a6 6 0 0112 0M6 12a6 6 0 000 0" stroke-linecap="round" />
+				<circle cx="12" cy="12" r="2" />
+				<path d="M2 12h2m16 0h2" stroke-linecap="round" />
+			</svg>
+			<p class="text-sm" style="color: var(--color-text-muted);">
+				Enter a regex pattern to see its railroad diagram
+			</p>
+			<p class="text-xs" style="color: var(--color-text-muted); opacity: 0.7;">
+				Try <code class="rounded px-1" style="background: var(--color-border);">\d{3}-\d{4}</code> or use the Library
+			</p>
 		</div>
 	{/if}
 </div>

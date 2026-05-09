@@ -7,9 +7,11 @@
 	--color-text: #1e293b;
 	--color-text-muted: #64748b;
 	--color-primary: #3b82f6;
+	--color-primary-hover: #2563eb;
 	--color-danger: #ef4444;
 	--color-warning: #f59e0b;
 	--color-success: #22c55e;
+	--color-accent: #6366f1;
 }
 
 html.dark {
@@ -19,9 +21,18 @@ html.dark {
 	--color-text: #f1f5f9;
 	--color-text-muted: #94a3b8;
 	--color-primary: #60a5fa;
+	--color-primary-hover: #93bbfd;
 	--color-danger: #f87171;
 	--color-warning: #fbbf24;
 	--color-success: #4ade80;
+	--color-accent: #818cf8;
+}
+
+/* Smooth theme transitions */
+html {
+	transition:
+		background-color 0.2s ease,
+		color 0.2s ease;
 }
 
 body {
@@ -35,4 +46,112 @@ body {
 		'Segoe UI',
 		Roboto,
 		sans-serif;
+	transition:
+		background-color 0.2s ease,
+		color 0.2s ease;
+}
+
+/* Focus rings for accessibility */
+*:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+button:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+/* Button hover & transition defaults */
+button {
+	transition:
+		background-color 0.15s ease,
+		opacity 0.15s ease,
+		transform 0.1s ease,
+		box-shadow 0.15s ease;
+	cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+	filter: brightness(1.1);
+}
+
+button:active:not(:disabled) {
+	transform: scale(0.97);
+}
+
+button:disabled {
+	cursor: not-allowed;
+}
+
+/* Panel transitions */
+.panel {
+	transition:
+		background-color 0.2s ease,
+		border-color 0.2s ease,
+		box-shadow 0.2s ease;
+}
+
+/* Dark mode scrollbar */
+html.dark {
+	color-scheme: dark;
+}
+
+html.dark ::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+html.dark ::-webkit-scrollbar-track {
+	background: var(--color-bg);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+	background: var(--color-border);
+	border-radius: 4px;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+	background: var(--color-text-muted);
+}
+
+/* Toast animation */
+@keyframes toast-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px) scale(0.95);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+@keyframes toast-out {
+	from {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+	to {
+		opacity: 0;
+		transform: translateY(-8px) scale(0.95);
+	}
+}
+
+/* Keyboard shortcut badge */
+.kbd {
+	display: inline-block;
+	padding: 1px 5px;
+	font-size: 11px;
+	font-family: ui-monospace, monospace;
+	line-height: 1.4;
+	color: var(--color-text-muted);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: 4px;
+	box-shadow: 0 1px 0 var(--color-border);
 }
