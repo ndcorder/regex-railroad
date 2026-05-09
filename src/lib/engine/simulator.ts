@@ -738,7 +738,7 @@ class SimEngine {
 			this.addStep(node, pos, pos, 'match', `Backreference \\${node.ref} — group not participated, matches empty`);
 			return pos;
 		}
-		const expected = capture.value;
+		const expected = capture!.value;
 		const actual = this.input.slice(pos, pos + expected.length);
 		const matches = this.flags.ignoreCase
 			? actual.toLowerCase() === expected.toLowerCase()

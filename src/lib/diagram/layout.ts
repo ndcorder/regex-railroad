@@ -96,8 +96,10 @@ function layoutNode(node: ASTNode, x: number, y: number): LayoutNode {
 			return layoutLookaround(node, x, y);
 		case 'backreference':
 			return layoutBox(node, x, y, `\\${node.ref}`);
-		default:
-			return layoutBox(node, x, y, node.raw);
+		default: {
+			const _n: never = node;
+			return layoutBox(_n as ASTNode, x, y, (node as ASTNode).raw);
+		}
 	}
 }
 
